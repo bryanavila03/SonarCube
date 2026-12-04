@@ -1,172 +1,167 @@
+
 package edu.byu.cs.sonar;
 
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Objects;
 import java.util.Scanner;
 
-/**
- * This is a class that will handle the file reading
- */
+/** Reads words from a text file and builds a sentence from matching words. */
 class CustomFileReader {
-    /**
-     * The scanner that will read the dictionary
-     */
-    private Scanner s;
 
-    /**
-     * The sentence that will be constructed
-     */
+    private final String path;
     private String newSentence;
-    /**
-     * The number of words read in by the scanner
-     */
     private int count;
 
     /**
-     * Constructor for our class
+     * Creates a reader for the supplied file.
+     * The assignment's text files are stored in the project's textFiles folder,
+     * so that folder is checked when the supplied path is not found directly.
      *
-     * @param fileName the file to be read in
+     * @param fileName the file to read
      */
     CustomFileReader(final String fileName) {
+        path = resolvePath(fileName);
         newSentence = "";
-        try {
-            s = new Scanner(new FileReader(fileName));
-        } catch (FileNotFoundException c) {
-            newSentence = "This isn't going to work out";
-        } finally {
-            count = 0;
+        count = 0;
+    }
+
+    private static String resolvePath(final String fileName) {
+        final Path suppliedPath = Paths.get(fileName);
+        if (Files.isRegularFile(suppliedPath)) {
+            return suppliedPath.toString();
         }
+
+        final Path textFilesPath = Paths.get("textFiles").resolve(fileName);
+        if (Files.isRegularFile(textFilesPath)) {
+            return textFilesPath.toString();
+        }
+
+        return suppliedPath.toString();
     }
 
     /**
-     * This will find how many words are in the text file provided
+     * Creates a new scanner each time a file-reading method is called.
      *
-     * @return how many words in the file
+     * @return a scanner for the configured file
+     * @throws FileNotFoundException if the file cannot be opened
      */
-    int howManyWordsInFile() {
+    private Scanner getScanner() throws FileNotFoundException {
+        return new Scanner(
+                new InputStreamReader(
+                        new FileInputStream(path),
+                        StandardCharsets.UTF_8
+                )
+        );
+    }
 
-        while (s.hasNext()) {
-            s.next();
-            count++;
+    /**
+     * Counts the words in the configured file.
+     *
+     * @return the number of words in the file
+     * @throws FileNotFoundException if the file cannot be opened
+     */
+    int howManyWordsInFile() throws FileNotFoundException {
+        try (Scanner scanner = getScanner()) {
+            while (scanner.hasNext()) {
+                scanner.next();
+                count++;
+            }
         }
+
         return count;
     }
 
     /**
-     * This will return the word at the given index in the text file
+     * Returns the word at the requested one-based index.
      *
-     * @param index which number word should be taken back
-     * @return correct word
+     * @param index the position of the word, starting with 1
+     * @return the word at that position, or an empty string if the index is invalid
+     * @throws FileNotFoundException if the file cannot be opened
      */
-    String returnThatWord(final int index) {
-        String returnWord = "";
-        for (int i = 0; i < index; i++) {
-            returnWord = s.next();
+    String returnThatWord(final int index) throws FileNotFoundException {
+        if (index < 1) {
+            return "";
         }
-        return returnWord;
+
+        try (Scanner scanner = getScanner()) {
+            for (int currentIndex = 1; scanner.hasNext(); currentIndex++) {
+                final String word = scanner.next();
+                if (currentIndex == index) {
+                    return word;
+                }
+            }
+        }
+
+        return "";
     }
 
     /**
-     * This will search for a word that contains the same letter as the
-     * one provided in the argument and return that word
+     * Finds the first word containing the requested characters and appends it
+     * to the sentence.
      *
-     * @param letter eventually will be the character we are looking for in the word
+     * @param letter the character or sequence to search for
+     * @throws FileNotFoundException if the file cannot be opened
      */
-    void findNewWord(final CharSequence letter) {
-        String word = s.next();
-
-        while (!word.contains(letter)) {
-            word = s.next();
+    void findNewWord(final CharSequence letter) throws FileNotFoundException {
+        if (letter == null) {
+            return;
         }
 
-        newSentence = newSentence + word + " ";
+        final StringBuilder sentenceBuilder = new StringBuilder(newSentence);
+        try (Scanner scanner = getScanner()) {
+            while (scanner.hasNext()) {
+                final String word = scanner.next();
+                if (word.contains(letter)) {
+                    sentenceBuilder.append(word).append(' ');
+                    newSentence = sentenceBuilder.toString();
+                    return;
+                }
+            }
+        }
     }
 
-    /**
-     * This is a standard getter
-     *
-     * @return the sentence created by the reader
-     */
+    /** @return the sentence constructed by this reader */
     String getNewSentence() {
         return newSentence;
     }
 
-    /**
-     * This is standard setter
-     *
-     * @param betterSentence The new sentence for the reader
-     */
+    /** @param betterSentence the replacement sentence */
     void setNewSentence(final String betterSentence) {
         newSentence = betterSentence;
     }
 
-    /**
-     * This is a private getter since only this class will
-     * make use of it
-     *
-     * @return the number of words in the dictionary
-     */
     private int getCount() {
         return count;
     }
 
-    /**
-     * This is another private getter
-     *
-     * @return the number of words in the dictionary
-     */
-    private Scanner getScanner() {
-        return s;
-    }
-
-    /**
-     * Returns a hash number so this data type can be used for
-     * bucketing and stored in a Hash implementation like a
-     * HashMap, HashTable, HashSet, etc.
-     *
-     * @return hashcode for this specific instance of a reader
-     */
     @Override
     public int hashCode() {
-        return Integer.parseInt(newSentence) * count * 3;
+        return Objects.hash(path, newSentence, count);
     }
 
-    /**
-     * Returns information: of the sentence this reader holds,
-     * as well as the number of words in the dictionary from
-     * which this reader reads.
-     *
-     * @return String for this specific instance of a reader
-     */
     @Override
     public String toString() {
         return newSentence + " " + count;
     }
 
-    /**
-     * Checks if the object being processed is an
-     * instance of this exact class. That includes
-     * type and member variables.
-     *
-     * @param object data type sent to be processed
-     * @return true or false based on the processed object
-     */
     @Override
     public boolean equals(final Object object) {
-        if (object.getClass() != this.getClass()) {
+        if (this == object) {
+            return true;
+        }
+        if (object == null || object.getClass() != this.getClass()) {
             return false;
         }
 
         final CustomFileReader comparedReader = (CustomFileReader) object;
-
-        if (!comparedReader.getNewSentence().equals(newSentence)) {
-            return false;
-        }
-
-        if (comparedReader.getCount() != count) {
-            return false;
-        }
-
-        return comparedReader.getScanner() == s;
+        return path.equals(comparedReader.path)
+                && Objects.equals(newSentence, comparedReader.getNewSentence())
+                && count == comparedReader.getCount();
     }
 }
