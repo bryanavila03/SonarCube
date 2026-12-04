@@ -5,49 +5,47 @@ import java.io.FileNotFoundException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Runs the file-reading example and prints the constructed sentence. */
-// Console output is required by this assignment, so suppress Sonar rule squid:S106.
 @SuppressWarnings("squid:S106")
-class Main {
+public class Main {
 
     private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
 
-    /**
-     * The program takes four arguments: three text file names and the number
-     * of words to construct in the resulting sentence.
-     *
-     * @param args readMe1.txt, readMe2.txt, readMe3.txt, and the word count
-     */
-    public static void main(final String[] args) {
+    public static void main(String[] args) {
+
         if (args.length != 4) {
-            System.err.println("Usage: Main <file1> <file2> <file3> <numberOfWords>");
+            System.out.println("Usage: Main <file1> <file2> <file3> <numberOfWords>");
+            return;
+        }
+
+        int numberOfWords;
+
+        try {
+            numberOfWords = Integer.parseInt(args[3]);
+        } catch (NumberFormatException e) {
+            System.err.println("The number of words must be a valid integer.");
             return;
         }
 
         try {
-            final CustomFileReader reader1 = new CustomFileReader(args[0]);
-            final CustomFileReader reader2 = new CustomFileReader(args[1]);
-            final CustomFileReader reader3 = new CustomFileReader(args[2]);
-            final int numberOfWords = Integer.parseInt(args[3]);
+            CustomFileReader reader1 = new CustomFileReader(args[0]);
+            CustomFileReader reader2 = new CustomFileReader(args[1]);
+            CustomFileReader reader3 = new CustomFileReader(args[2]);
 
             for (int i = 0; i < numberOfWords; i++) {
-                final int howManyWords = reader1.howManyWordsInFile();
-                final String wordFromIndex = reader2.returnThatWord(howManyWords);
+                int howManyWords = reader1.howManyWordsInFile();
+                String wordFromIndex = reader2.returnThatWord(howManyWords);
 
                 if (!wordFromIndex.isEmpty()) {
-                    final CharSequence firstLetter =
-                            wordFromIndex.substring(0, 1).toLowerCase();
+                    String firstLetter = wordFromIndex.substring(0, 1).toLowerCase();
                     reader3.findNewWord(firstLetter);
                 }
             }
 
-            final String sentenceForReader1 = reader3.getNewSentence();
-            reader1.setNewSentence(sentenceForReader1);
+            reader1.setNewSentence(reader3.getNewSentence());
             System.out.println(reader1.getNewSentence());
 
-        } catch (FileNotFoundException exception) {
-            // Log the exception itself so the cause and stack trace are preserved.
-            LOGGER.log(Level.SEVERE, "Unable to read one of the input files.", exception);
+        } catch (FileNotFoundException e) {
+            LOGGER.log(Level.SEVERE, "Unable to find one of the input files.", e);
         }
     }
 }
