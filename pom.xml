@@ -12,47 +12,42 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>11</maven.compiler.release>
 
-        <!-- Java version -->
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
-
-        <!-- SonarCloud configuration -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
-        <sonar.language>java</sonar.language>
-        <sonar.java.libraries>target/classes</sonar.java.libraries>
-        <sonar.exclusions>target/**/*</sonar.exclusions>
-        <sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
-        <sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
+        <sonar.coverage.jacoco.xmlReportPaths>
+            ${project.build.directory}/site/jacoco/jacoco.xml
+        </sonar.coverage.jacoco.xmlReportPaths>
 
-        <!-- Dependency versions -->
-        <jacoco.version>0.8.6</jacoco.version>
-        <surefire.version>3.0.0-M5</surefire.version>
-        <junit.jupiter.version>5.6.2</junit.jupiter.version>
-        <sonar.maven.version>3.7.0.1746</sonar.maven.version>
+        <junit.version>5.10.2</junit.version>
+        <surefire.version>3.2.5</surefire.version>
+        <compiler.version>3.13.0</compiler.version>
+        <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
     <dependencies>
-        <!-- JUnit 5 API and test engine -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>${junit.jupiter.version}</version>
+            <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${compiler.version}</version>
+            </plugin>
 
-            <!-- Runs JUnit tests -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire.version}</version>
             </plugin>
 
-            <!-- Generates code coverage reports -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -73,24 +68,6 @@
                     </execution>
                 </executions>
             </plugin>
-
-            <!-- SonarCloud Maven scanner -->
-            <plugin>
-                <groupId>org.sonarsource.scanner.maven</groupId>
-                <artifactId>sonar-maven-plugin</artifactId>
-                <version>${sonar.maven.version}</version>
-                <executions>
-                    <execution>
-                        <id>sonar</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>sonar</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-
         </plugins>
     </build>
-
 </project>

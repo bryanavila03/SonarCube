@@ -49,4 +49,28 @@ class MainTest {
 
         assertDoesNotThrow(() -> Main.main(args));
     }
+
+    @Test
+    void testMainWithInvalidNumber() {
+        final String[] args = {
+                "readMe1.txt",
+                "readMe2.txt",
+                "readMe3.txt",
+                "five"
+        };
+
+        assertDoesNotThrow(() -> Main.main(args));
+    }
+
+    @Test
+    void testMainWithNegativeNumber() {
+        final String[] args = {
+                "readMe1.txt",
+                "readMe2.txt",
+                "readMe3.txt",
+                "-1"
+        };
+
+        assertDoesNotThrow(() -> Main.main(args));
+    }
 }

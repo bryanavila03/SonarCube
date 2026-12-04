@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
 
@@ -16,39 +18,45 @@ class CustomFileReader {
 
     private final String path;
     private String newSentence;
+    private List<String> words;
     private int count;
+    private int nextWordIndex;
+    private int findWordIndex;
 
     /**
      * Creates a reader for the supplied file.
-     * The assignment's text files are stored in the project's textFiles folder,
-     * so that folder is checked when the supplied path is not found directly.
      *
      * @param fileName the file to read
      */
     CustomFileReader(final String fileName) {
         path = resolvePath(fileName);
         newSentence = "";
+        words = null;
         count = 0;
+        nextWordIndex = 0;
+        findWordIndex = 0;
     }
 
     private static String resolvePath(final String fileName) {
         final Path suppliedPath = Paths.get(fileName);
+
         if (Files.isRegularFile(suppliedPath)) {
-            return suppliedPath.toString();
+            return suppliedPath.normalize().toString();
         }
 
         final Path textFilesPath = Paths.get("textFiles").resolve(fileName);
+
         if (Files.isRegularFile(textFilesPath)) {
-            return textFilesPath.toString();
+            return textFilesPath.normalize().toString();
         }
 
-        return suppliedPath.toString();
+        return suppliedPath.normalize().toString();
     }
 
     /**
-     * Creates a new scanner each time a file-reading method is called.
+     * Creates a scanner for the configured file.
      *
-     * @return a scanner for the configured file
+     * @return scanner for the file
      * @throws FileNotFoundException if the file cannot be opened
      */
     private Scanner getScanner() throws FileNotFoundException {
@@ -61,51 +69,68 @@ class CustomFileReader {
     }
 
     /**
+     * Loads the file's words once and stores them for later operations.
+     *
+     * @throws FileNotFoundException if the file cannot be opened
+     */
+    private void loadWords() throws FileNotFoundException {
+        if (words != null) {
+            return;
+        }
+
+        final List<String> loadedWords = new ArrayList<>();
+
+        try (Scanner scanner = getScanner()) {
+            while (scanner.hasNext()) {
+                loadedWords.add(scanner.next());
+            }
+        }
+
+        words = loadedWords;
+        count = words.size();
+    }
+
+    /**
      * Counts the words in the configured file.
      *
      * @return the number of words in the file
      * @throws FileNotFoundException if the file cannot be opened
      */
     int howManyWordsInFile() throws FileNotFoundException {
-        try (Scanner scanner = getScanner()) {
-            while (scanner.hasNext()) {
-                scanner.next();
-                count++;
-            }
-        }
-
+        loadWords();
         return count;
     }
 
     /**
-     * Returns the word at the requested one-based index.
+     * Returns the word at the requested position, continuing from the
+     * previous call.
      *
-     * @param index the position of the word, starting with 1
-     * @return the word at that position, or an empty string if the index is invalid
+     * @param index number of words to advance
+     * @return the word at that position, or an empty string if unavailable
      * @throws FileNotFoundException if the file cannot be opened
      */
     String returnThatWord(final int index) throws FileNotFoundException {
+        loadWords();
+
         if (index < 1) {
             return "";
         }
 
-        try (Scanner scanner = getScanner()) {
-            for (int currentIndex = 1; scanner.hasNext(); currentIndex++) {
-                final String word = scanner.next();
-                if (currentIndex == index) {
-                    return word;
-                }
-            }
+        final int targetIndex = nextWordIndex + index - 1;
+
+        if (targetIndex >= words.size()) {
+            nextWordIndex = words.size();
+            return "";
         }
 
-        return "";
+        nextWordIndex = targetIndex + 1;
+        return words.get(targetIndex);
     }
 
     /**
-     * Finds the first word containing the requested characters and appends it
-     * to the sentence.
+     * Finds the next word containing the requested characters.
      *
-     * @param letter the character or sequence to search for
+     * @param letter characters to search for
      * @throws FileNotFoundException if the file cannot be opened
      */
     void findNewWord(final CharSequence letter) throws FileNotFoundException {
@@ -113,15 +138,16 @@ class CustomFileReader {
             return;
         }
 
-        final StringBuilder sentenceBuilder = new StringBuilder(newSentence);
-        try (Scanner scanner = getScanner()) {
-            while (scanner.hasNext()) {
-                final String word = scanner.next();
-                if (word.contains(letter)) {
-                    sentenceBuilder.append(word).append(' ');
-                    newSentence = sentenceBuilder.toString();
-                    return;
-                }
+        loadWords();
+
+        while (findWordIndex < words.size()) {
+            final String word = words.get(findWordIndex);
+            findWordIndex++;
+
+            if (word.contains(letter)) {
+                newSentence = (newSentence == null ? "" : newSentence)
+                        + word + " ";
+                return;
             }
         }
     }
@@ -142,7 +168,13 @@ class CustomFileReader {
 
     @Override
     public int hashCode() {
-        return Objects.hash(path, newSentence, count);
+        return Objects.hash(
+                path,
+                newSentence,
+                count,
+                nextWordIndex,
+                findWordIndex
+        );
     }
 
     @Override
@@ -155,13 +187,17 @@ class CustomFileReader {
         if (this == object) {
             return true;
         }
-        if (object == null || object.getClass() != this.getClass()) {
+
+        if (object == null || object.getClass() != getClass()) {
             return false;
         }
 
         final CustomFileReader comparedReader = (CustomFileReader) object;
+
         return path.equals(comparedReader.path)
-                && Objects.equals(newSentence, comparedReader.getNewSentence())
-                && count == comparedReader.getCount();
+                && Objects.equals(newSentence, comparedReader.newSentence)
+                && count == comparedReader.getCount()
+                && nextWordIndex == comparedReader.nextWordIndex
+                && findWordIndex == comparedReader.findWordIndex;
     }
 }
